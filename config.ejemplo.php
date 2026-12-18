@@ -1,8 +1,8 @@
 <?php
 /*
  * Configuración del CRM Dunber.
- * Copiá este archivo como crm-dunber-config.php UNA CARPETA ARRIBA de la carpeta del subdominio
- * (recomendado), o como app/config.php. Nunca lo subas al repositorio con los datos reales.
+ * Copiá este archivo como app/config.php (el servidor no deja abrir la carpeta app/ desde el navegador)
+ * o como crm-dunber-config.php fuera de public_html. Nunca lo subas al repositorio con los datos reales.
  */
 return [
     'db_host' => 'localhost',        // el servidor MySQL que muestra DonWeb en "Bases de datos"

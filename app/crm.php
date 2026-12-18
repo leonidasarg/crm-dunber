@@ -203,8 +203,9 @@ function buscar_cliente_parecido(string $mail, string $tel): ?int
 /** Carpeta donde se guardan los documentos subidos. */
 function carpeta_documentos(): string
 {
-    // Fuera de la carpeta pública si se puede; si no, dentro de app/ (que no se sirve).
-    $afuera = dirname(__DIR__, 2) . '/crm-dunber-documentos';
+    // Fuera de public_html si se puede; si no, dentro de app/ (que el servidor no sirve).
+    // Nunca en la carpeta de arriba: en DonWeb esa es public_html, la de la web de Dunber.
+    $afuera = dirname(__DIR__, 3) . '/crm-dunber-documentos';
     if (is_dir($afuera) || @mkdir($afuera, 0750, true)) {
         if (is_writable($afuera)) return $afuera;
     }

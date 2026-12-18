@@ -16,11 +16,11 @@ No tiene precios, stock ni recorridos: la lista de precios sigue en el sistema d
 ## Instalación
 
 1. Subir todos los archivos a la carpeta del subdominio (sin `app/config.php`).
-2. Copiar `config.ejemplo.php` como `crm-dunber-config.php` **una carpeta arriba** de la del subdominio (o como `app/config.php`) y completar los datos de la base y una `clave_instalacion` larga.
+2. Copiar `config.ejemplo.php` como `app/config.php` (o como `crm-dunber-config.php` fuera de `public_html`) y completar los datos de la base y una `clave_instalacion` larga.
 3. Abrir el subdominio: las tablas se crean solas (todas empiezan con `crm_`; no se toca ninguna otra tabla de la base). Si la base ya tuviera tablas `crm_` de otra cosa, el sistema se frena sin tocar nada.
 4. Crear el usuario administrador con la clave de instalación.
 5. Cuando el SSL del subdominio esté activo, en `web.config` pasar la regla "Siempre https" a `enabled="true"`.
 
 Requisitos: PHP 8.0 o más nuevo con pdo_mysql y mbstring, MySQL 5.7+ o MariaDB 10.3+, módulo URL Rewrite de IIS.
 
-Los documentos subidos se guardan en `crm-dunber-documentos/`, una carpeta arriba del subdominio (o en `app/documentos/`, que no se sirve).
+Los documentos subidos se guardan en `crm-dunber-documentos/` fuera de `public_html` si se puede, o en `app/documentos/`, que el servidor no sirve.

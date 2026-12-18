@@ -17,9 +17,8 @@ function crm_cfg_archivo(): array
     static $cfg = null;
     if ($cfg !== null) return $cfg;
     $candidatos = [
-        dirname(__DIR__, 2) . '/crm-dunber-config.php',       // una carpeta arriba del subdominio (recomendado)
-        dirname(__DIR__, 3) . '/crm-dunber-config.php',       // dos carpetas arriba
-        __DIR__ . '/config.php',                               // dentro de app/ (no se sirve)
+        dirname(__DIR__, 3) . '/crm-dunber-config.php',       // fuera de public_html (si el subdominio está en public_html/crm)
+        __DIR__ . '/config.php',                               // dentro de app/ (el servidor no la sirve)
     ];
     foreach ($candidatos as $f) {
         if (is_file($f)) { $cfg = require $f; $GLOBALS['crm_cfg_usado'] = $f; return $cfg; }
