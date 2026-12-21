@@ -11,6 +11,8 @@ PHP 8 + MySQL, sin librerías externas. Pensado para el hosting Windows/IIS de D
 - **Clientes**: negocio, tipo de negocio, contacto, ubicación con mapa, filtros por localidad y tipo, historial, pedidos, consultas y documentos.
 - **Configuración**: datos de la empresa, listas (qué le interesa, tipos de negocio, repartidores), usuarios (administrador u operador) y un diagnóstico de la base.
 
+- **Leads de la web**: el formulario de dunber.com.ar manda cada consulta a `POST /api/lead` y entra como consulta nueva (origen Web), con la página y la campaña (utm) de donde vino. Si el teléfono o el mail ya son de un cliente, se suma a ese cliente. Cada envío queda copiado en `crm_leads_web` aunque falle, y los últimos se ven en Configuración → Diagnóstico.
+
 No tiene precios, stock ni recorridos: la lista de precios sigue en el sistema de facturación.
 
 ## Instalación
@@ -19,7 +21,10 @@ No tiene precios, stock ni recorridos: la lista de precios sigue en el sistema d
 2. Copiar `config.ejemplo.php` como `app/config.php` (o como `crm-dunber-config.php` fuera de `public_html`) y completar los datos de la base y una `clave_instalacion` larga.
 3. Abrir el subdominio: las tablas se crean solas (todas empiezan con `crm_`; no se toca ninguna otra tabla de la base). Si la base ya tuviera tablas `crm_` de otra cosa, el sistema se frena sin tocar nada.
 4. Crear el usuario administrador con la clave de instalación.
-5. Cuando el SSL del subdominio esté activo, en `web.config` pasar la regla "Siempre https" a `enabled="true"`.
+5. Activar el SSL de crm.dunber.com.ar en DonWeb: la web es https y el navegador no deja que mande el formulario a una dirección http.
+6. Cuando el SSL del subdominio esté activo, en `web.config` pasar la regla "Siempre https" a `enabled="true"`.
+
+Al actualizar los archivos, la base se pone al día sola en el primer pedido (columnas e índices nuevos, sin borrar nada).
 
 Requisitos: PHP 8.0 o más nuevo con pdo_mysql y mbstring, MySQL 5.7+ o MariaDB 10.3+, módulo URL Rewrite de IIS.
 

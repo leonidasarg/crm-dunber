@@ -9,7 +9,7 @@ declare(strict_types=1);
 function crm_crear_esquema(PDO $pdo): void
 {
     // Seguridad: si ya hay tablas crm_ que no son de este sistema, no se toca nada.
-    $propias = ['crm_version', 'crm_usuarios', 'crm_ingresos_fallidos', 'crm_config', 'crm_clientes', 'crm_consultas', 'crm_pedidos', 'crm_documentos', 'crm_actividad'];
+    $propias = ['crm_version', 'crm_usuarios', 'crm_ingresos_fallidos', 'crm_config', 'crm_clientes', 'crm_consultas', 'crm_pedidos', 'crm_documentos', 'crm_actividad', 'crm_leads_web'];
     $hay = $pdo->query("SHOW TABLES LIKE 'crm\\_%'")->fetchAll(PDO::FETCH_COLUMN);
     $ajenas = array_diff($hay, $propias);
     $sinVersion = $hay && !in_array('crm_version', $hay, true);
@@ -66,8 +66,9 @@ function crm_crear_esquema(PDO $pdo): void
             contacto2_telefono VARCHAR(60) NOT NULL DEFAULT '',
             contacto2_mail VARCHAR(160) NOT NULL DEFAULT '',
             notas TEXT NOT NULL,
+            tel_clave VARCHAR(10) NOT NULL DEFAULT '',
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            INDEX (nombre), INDEX (localidad)
+            INDEX (nombre), INDEX (localidad), INDEX (tel_clave), INDEX (mail)
         ) $motor",
 
         "CREATE TABLE IF NOT EXISTS crm_consultas (
@@ -82,8 +83,10 @@ function crm_crear_esquema(PDO $pdo): void
             proxima_fecha DATE NULL,
             ultimo_contacto DATETIME NULL,
             creado_por VARCHAR(80) NOT NULL DEFAULT '',
+            pagina VARCHAR(300) NOT NULL DEFAULT '',
+            campania VARCHAR(300) NOT NULL DEFAULT '',
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            INDEX (estado),
+            INDEX (estado), INDEX (created_at),
             FOREIGN KEY (cliente_id) REFERENCES crm_clientes(id) ON DELETE CASCADE
         ) $motor",
 
@@ -129,8 +132,24 @@ function crm_crear_esquema(PDO $pdo): void
             FOREIGN KEY (consulta_id) REFERENCES crm_consultas(id) ON DELETE SET NULL,
             FOREIGN KEY (pedido_id) REFERENCES crm_pedidos(id) ON DELETE SET NULL
         ) $motor",
+
+        // Copia de cada envío del formulario de dunber.com.ar, tal como llegó, aunque después falle
+        // el alta de la consulta: así ningún lead se pierde y se puede ver qué pasó.
+        "CREATE TABLE IF NOT EXISTS crm_leads_web (
+            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            ip_hash CHAR(64) NOT NULL,
+            datos TEXT NOT NULL,
+            pagina VARCHAR(300) NOT NULL DEFAULT '',
+            resultado VARCHAR(20) NOT NULL DEFAULT 'recibido',
+            detalle VARCHAR(300) NOT NULL DEFAULT '',
+            consulta_id INT UNSIGNED NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX (ip_hash, created_at), INDEX (created_at),
+            FOREIGN KEY (consulta_id) REFERENCES crm_consultas(id) ON DELETE SET NULL
+        ) $motor",
     ];
     foreach ($sql as $s) $pdo->exec($s);
+    crm_migrar($pdo);
 
     // Datos base (solo si está vacío)
     if (!(int) $pdo->query('SELECT COUNT(*) FROM crm_config')->fetchColumn()) {
@@ -145,4 +164,34 @@ function crm_crear_esquema(PDO $pdo): void
 
     $pdo->exec('DELETE FROM crm_version');
     $pdo->exec('INSERT INTO crm_version (version) VALUES (' . CRM_VERSION_ESQUEMA . ')');
+}
+
+/* Cambios sobre una base que ya estaba andando (las tablas nuevas las crea el CREATE TABLE IF NOT EXISTS de arriba). */
+function crm_migrar(PDO $pdo): void
+{
+    $columna = function (string $tabla, string $col) use ($pdo): bool {
+        $st = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
+        $st->execute([$tabla, $col]);
+        return (bool) $st->fetchColumn();
+    };
+    $indice = function (string $tabla, string $col) use ($pdo): bool {
+        $st = $pdo->prepare('SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? AND SEQ_IN_INDEX = 1');
+        $st->execute([$tabla, $col]);
+        return (bool) $st->fetchColumn();
+    };
+
+    // Versión 2: leads de la web, búsqueda rápida de clientes repetidos y de dónde vino cada consulta.
+    if (!$columna('crm_clientes', 'tel_clave')) $pdo->exec("ALTER TABLE crm_clientes ADD COLUMN tel_clave VARCHAR(10) NOT NULL DEFAULT '' AFTER notas");
+    if (!$indice('crm_clientes', 'tel_clave')) $pdo->exec('ALTER TABLE crm_clientes ADD INDEX (tel_clave)');
+    if (!$indice('crm_clientes', 'mail')) $pdo->exec('ALTER TABLE crm_clientes ADD INDEX (mail)');
+    if (!$columna('crm_consultas', 'pagina')) $pdo->exec("ALTER TABLE crm_consultas ADD COLUMN pagina VARCHAR(300) NOT NULL DEFAULT '' AFTER creado_por");
+    if (!$columna('crm_consultas', 'campania')) $pdo->exec("ALTER TABLE crm_consultas ADD COLUMN campania VARCHAR(300) NOT NULL DEFAULT '' AFTER pagina");
+    if (!$indice('crm_consultas', 'created_at')) $pdo->exec('ALTER TABLE crm_consultas ADD INDEX (created_at)');
+
+    // Completa tel_clave de los clientes que ya estaban cargados.
+    $upd = $pdo->prepare('UPDATE crm_clientes SET tel_clave = ? WHERE id = ?');
+    foreach ($pdo->query("SELECT id, telefono FROM crm_clientes WHERE tel_clave = '' AND telefono <> ''")->fetchAll() as $c) {
+        $u = tel_clave((string) $c['telefono']);
+        if ($u !== '') $upd->execute([$u, $c['id']]);
+    }
 }

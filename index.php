@@ -26,6 +26,10 @@ try {
     http_response_code(500);
     exit(h(crm_motivo_db($e)));
 }
+
+// Formulario de contacto de dunber.com.ar (sin sesión, ver app/api_lead.php)
+if ($ruta === '/api/lead') { require __DIR__ . '/app/api_lead.php'; exit; }
+
 iniciar_sesion();
 
 $hayUsuarios = (int) valor('SELECT COUNT(*) FROM crm_usuarios') > 0;

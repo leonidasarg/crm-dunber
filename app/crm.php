@@ -182,20 +182,18 @@ function normalizar(string $x): string
     return preg_replace('/\s+/', ' ', preg_replace('/[^a-z0-9 ]/', '', $t)) ?? '';
 }
 
-/** Cliente con el mismo mail o los mismos últimos 8 dígitos de teléfono. */
+/** Cliente con el mismo mail o el mismo teléfono (ver tel_clave; usa los índices de la base). */
 function buscar_cliente_parecido(string $mail, string $tel): ?int
 {
     $mail = lower(trim($mail));
-    $dig = preg_replace('/\D/', '', $tel) ?? '';
     if ($mail !== '') {
-        $id = valor('SELECT id FROM crm_clientes WHERE LOWER(mail) = ? ORDER BY id LIMIT 1', [$mail]);
+        $id = valor('SELECT id FROM crm_clientes WHERE mail = ? ORDER BY id LIMIT 1', [$mail]);
         if ($id) return (int) $id;
     }
-    if (strlen($dig) >= 8) {
-        foreach (filas("SELECT id, telefono FROM crm_clientes WHERE telefono <> '' ORDER BY id") as $c) {
-            $d = preg_replace('/\D/', '', $c['telefono']) ?? '';
-            if (strlen($d) >= 8 && substr($d, -8) === substr($dig, -8)) return (int) $c['id'];
-        }
+    $u8 = tel_clave($tel);
+    if ($u8 !== '') {
+        $id = valor('SELECT id FROM crm_clientes WHERE tel_clave = ? ORDER BY id LIMIT 1', [$u8]);
+        if ($id) return (int) $id;
     }
     return null;
 }
