@@ -10,7 +10,7 @@ declare(strict_types=1);
 date_default_timezone_set('America/Argentina/Buenos_Aires');
 mb_internal_encoding('UTF-8');
 
-const CRM_VERSION_ESQUEMA = 1;
+const CRM_VERSION_ESQUEMA = 2;
 
 function crm_cfg_archivo(): array
 {
@@ -80,15 +80,41 @@ function fila(string $sql, array $p = []): ?array { $r = q($sql, $p)->fetch(); r
 function valor(string $sql, array $p = []) { return q($sql, $p)->fetchColumn(); }
 function insertar(string $tabla, array $datos): int
 {
+    $datos = con_tel_clave($tabla, $datos);
     $cols = array_keys($datos);
     q("INSERT INTO $tabla (" . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')', array_values($datos));
     return (int) db()->lastInsertId();
 }
 function actualizar(string $tabla, array $datos, int $id): void
 {
+    $datos = con_tel_clave($tabla, $datos);
     if (!$datos) return;
     $set = implode(',', array_map(fn($k) => "$k = ?", array_keys($datos)));
     q("UPDATE $tabla SET $set WHERE id = ?", [...array_values($datos), $id]);
+}
+/**
+ * Teléfono reducido a los 10 dígitos de la numeración argentina (código de área + número),
+ * para reconocer el mismo número escrito como "+54 9 380 412-3456", "0380 15 4123456" o "380 4123456".
+ * Si no tiene forma de número argentino, quedan sus últimos 8 dígitos.
+ */
+function tel_clave(string $tel): string
+{
+    $d = preg_replace('/\D/', '', $tel) ?? '';
+    if (strlen($d) < 8) return '';
+    if (str_starts_with($d, '54') && strlen($d) >= 12) $d = substr($d, 2);
+    if (strlen($d) === 11 && $d[0] === '9') $d = substr($d, 1);
+    if ($d[0] === '0') $d = substr($d, 1);
+    if (strlen($d) === 12) {
+        // El 15 de los celulares va después del código de área (2, 3 o 4 dígitos)
+        foreach ([2, 3, 4] as $i) if (substr($d, $i, 2) === '15') { $d = substr($d, 0, $i) . substr($d, $i + 2); break; }
+    }
+    return strlen($d) === 10 ? $d : substr($d, -8);
+}
+/** Cada vez que se guarda el teléfono de un cliente, se guarda también su versión para buscar repetidos. */
+function con_tel_clave(string $tabla, array $datos): array
+{
+    if ($tabla === 'crm_clientes' && array_key_exists('telefono', $datos)) $datos['tel_clave'] = tel_clave((string) $datos['telefono']);
+    return $datos;
 }
 function actividad(int $cliente, string $texto, ?int $consulta = null, ?int $pedido = null): void
 {

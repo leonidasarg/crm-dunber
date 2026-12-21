@@ -68,6 +68,8 @@ $TONO_PUNTO = ['blue' => 't-blue', 'amber' => 't-amber', 'berry' => 't-berry', '
     <div class="kv"><span>Tipo de negocio</span><span><?= h($cl['tipo_negocio'] ?: 'Sin definir') ?></span></div>
     <div class="kv"><span>Ubicación</span><span><?php $mapa = link_mapa($cl); ?><?= $mapa ? '<a class="link" href="' . h($mapa) . '" target="_blank" rel="noreferrer">' . h(direccion_corta($cl)) . '</a>' : 'Sin cargar' ?></span></div>
     <div class="kv"><span>Llegó por</span><span><?= h(origen_txt($s['origen'])) ?></span></div>
+    <?php if (!empty($s['pagina'])): ?><div class="kv"><span>Página</span><span><?= h($s['pagina']) ?></span></div><?php endif ?>
+    <?php if (!empty($s['campania'])): ?><div class="kv"><span>Campaña</span><span><?= h($s['campania']) ?></span></div><?php endif ?>
   </div>
   <?php if ($s['estado'] === 'perdida' && $s['motivo_perdida']): ?><div class="aviso">Se perdió: <?= h($s['motivo_perdida']) ?></div><?php endif ?>
   <details class="plegable">
