@@ -1,3 +1,4 @@
+@charset "UTF-8";
 /* CRM Dunber. Tipografías locales, las mismas de dunber.com.ar (Barlow y Barlow Condensed, licencia OFL). */
 @font-face { font-family: "Barlow"; font-style: normal; font-display: swap; font-weight: 400; src: url(fonts/barlow-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Barlow"; font-style: normal; font-display: swap; font-weight: 500 600; src: url(fonts/barlow-latin-600-normal.woff2) format("woff2"); }
