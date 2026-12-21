@@ -12,7 +12,7 @@ header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 
-$ruta = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$ruta = parse_url(ruta_pedida(), PHP_URL_PATH) ?: '/';
 $ruta = rawurldecode($ruta);
 if (base_url() !== '' && str_starts_with($ruta, base_url())) $ruta = substr($ruta, strlen(base_url()));
 $ruta = '/' . trim($ruta, '/');

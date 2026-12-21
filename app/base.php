@@ -93,8 +93,17 @@ function base_url(): string
     static $b = null;
     if ($b === null) {
         $b = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+        // En crm.dunber.com.ar el web.config de la raíz reescribe todo a /crm sin mostrarlo:
+        // si la dirección pedida no empieza con la carpeta, el CRM se sirve desde la raíz.
+        $pedida = parse_url(ruta_pedida(), PHP_URL_PATH) ?: '/';
+        if ($b !== '' && $pedida !== $b && !str_starts_with($pedida, $b . '/')) $b = '';
     }
     return $b;
+}
+// La dirección que pidió el navegador, antes de cualquier reescritura de IIS.
+function ruta_pedida(): string
+{
+    return (string) ($_SERVER['HTTP_X_ORIGINAL_URL'] ?? $_SERVER['REQUEST_URI'] ?? '/');
 }
 function url(string $ruta = '/', array $params = []): string
 {
