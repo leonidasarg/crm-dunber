@@ -1,2 +1,6 @@
+# CRM interno de Dunber: no debe aparecer en buscadores.
+# No se bloquea el rastreo a propósito: así Google puede leer el "noindex"
+# (cabecera X-Robots-Tag en web.config e index.php, y meta robots en las vistas)
+# y no indexa ninguna página, ni siquiera la dirección suelta.
 User-agent: *
-Disallow: /
+Allow: /
